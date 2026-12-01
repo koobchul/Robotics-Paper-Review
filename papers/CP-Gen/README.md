@@ -183,11 +183,19 @@
 
 ### Abstract
 
--
+- We present Constraint-Preserving Data Generation (CP-Gen), a method that uses a single expert trajectory to generate robot demonstrations containing novel object geometries and poses.
 
+- we achieve geometry-aware data generation by formulating robot skills as keypoint-trajectory constraints
+    - keypoints on the robot or grasped object must track a reference trajectory defined relative to a task-relevant object
+
+- 
 ### Introduction
 
--
+- Reducing the burden of demonstration collection will be a key challenge.
+
+- Conceptually, these works aim to enable data efficient spatial generalization by exploiting SE(3) equivariance of robot actions with respect to object poses.
+    - However, because they rely on SE(3) transformations, these works cannot generate demonstrations that adapt
+    to geometric variations (such as different aspect ratios) with a given object instance.
 
 ### Related Work
 
