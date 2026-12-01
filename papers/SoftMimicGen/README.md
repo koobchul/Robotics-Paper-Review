@@ -2,276 +2,231 @@
 
 ## 0. Paper Information
 
-- Title: SoftMimicGen: A Data Generation System for Scalable Robot Learning in Deformable Object Manipulation
-- Authors: Masoud Moghani, Mahdi Azizian, Animesh Garg, Yuke Zhu, Sean Huver, Ajay Mandlekar
-- Year: 2026
-- Venue: IEEE International Conference on Robotics and Automation (ICRA 2026)
-- Paper: [arXiv:2603.25725](https://arxiv.org/abs/2603.25725)
-- Code: [NVlabs/SoftMimicGen](https://github.com/NVlabs/SoftMimicGen)
-- Project: [SoftMimicGen Project Page](https://softmimicgen.github.io/)
-
----
+| 항목 | 내용 |
+|---|---|
+| Title | SoftMimicGen: A Data Generation System for Scalable Robot Learning in Deformable Object Manipulation |
+| Authors | Masoud Moghani, Mahdi Azizian, Animesh Garg, Yuke Zhu, Sean Huver, Ajay Mandlekar |
+| Year / Venue | ICRA 2026 |
+| Paper | [arXiv](https://arxiv.org/abs/2603.25725) |
+| Code | [NVlabs/SoftMimicGen](https://github.com/NVlabs/SoftMimicGen) |
+| Project | [SoftMimicGen Project Page](https://softmimicgen.github.io/) |
 
 ## 1. One-line Summary
 
-> SoftMimicGen은 변형체의 현재 형상에 맞춰 원본 시연을 어떻게 옮기는가?
-
--
-
----
+> SoftMimicGen은 원본 시연과 새 장면의 물체 형상 사이에서 비강체 변형장(warp field)을 추정하고, 이를 원본 엔드이펙터 궤적에 적용해 소수의 사람 시연으로 다양한 변형체 조작 시연을 생성한다.
 
 ## 2. Why this Paper?
 
 ### Problem
 
-- 강체를 가정한 MimicGen의 궤적 변환이 수건이나 로프처럼 형상이 바뀌는 물체에 적용되기 어려운 이유:
+MimicGen은 서브태스크 시작 시점의 물체 자세를 기준으로 원본 궤적 전체를 이동·회전시킨다. 컵처럼 형태가 고정된 물체에서는 컵과 손잡이가 함께 움직이므로, 컵의 자세를 알면 손잡이로 접근하는 궤적도 옮길 수 있다.
+
+로프는 한쪽 절반이 그대로 있어도 다른 쪽 끝이 휠 수 있다. 이때 로프 중앙에 좌표계를 정하더라도 그 좌표계 하나로는 양 끝의 위치와 방향을 동시에 설명하기 어렵다. 원본 시연에서 잡았던 끝부분을 새 장면에서도 잡으려면 **로프의 어느 부분이 어디로 이동했는지** 알아야 한다.
 
 ### Motivation
 
--
+변형체 시연은 정밀한 접촉과 손동작, 때로는 양팔 협응까지 요구해 사람이 대량으로 수집하기 어렵다. 반면 시뮬레이터에서는 변형체를 구성하는 3차원 노드 위치를 관측할 수 있다. 저자들은 이 정보를 사용해 사람이 간단한 초기 조건에서 보여준 동작을 더 다양한 초기 형상으로 옮긴다.
 
-### Main Contribution
+### Main Contributions
 
-- 시연 생성 방법:
-- 시뮬레이션 과제와 평가:
-
----
+1. **시연 생성 방법** — 비강체 정합 결과를 원본 구간 선택과 엔드이펙터 궤적 변환에 함께 사용한다.
+2. **시뮬레이션 환경과 데이터** — 네 종류의 로봇에 걸쳐 10개 과제를 구성하고, 과제당 1~3개의 원본 시연으로 1,000개의 성공 시연을 생성한다.
+3. **정책 및 실기 평가** — 생성 데이터로 두 종류의 모방학습 정책을 학습하고, 실제 로봇의 세 과제에서 zero-shot sim-to-real과 sim–real co-training을 평가한다.
 
 ## 3. Key Concepts
 
-- Deformable object state:
-- Rigid transformation vs. non-rigid registration:
-- Point correspondence:
-- Warp field:
-- Registration cost:
-
----
+| 개념 | 이 논문에서의 의미 |
+|---|---|
+| Deformable object state | 물체 형상을 3차원 노드 위치 집합 \(O=\{\mathbf n_j\}_{j=1}^{N_O}\)으로 표현한다. |
+| Object-centric invariance | 장면이 바뀌어도 잡거나 접근할 물체 부위와 그 주변의 로봇 동작 사이에는 재사용할 수 있는 공간 관계가 있다는 아이디어다. |
+| Rigid transformation | 하나의 회전과 평행이동을 구간 전체에 동일하게 적용한다. 물체 내부 두 점 사이의 거리가 보존된다. |
+| Non-rigid registration | 원본 형상을 목표 형상에 맞추는 매끄러운 공간 함수 \(f:\mathbb R^3\rightarrow\mathbb R^3\)를 추정한다. 위치에 따라 변위와 국소 방향 변화가 달라질 수 있다. |
+| Point correspondence | 원본 형상의 한 지점이 목표 형상의 어느 지점에 대응하는지를 뜻한다. 일반적인 비강체 정합에서는 두 점 집합의 크기가 같거나 대응이 미리 주어질 필요가 없다. |
+| Warp field | 정합으로 구한 함수 \(f\). 물체 노드 사이의 대응을 주변 공간까지 확장하므로, 물체에 접근 중인 그리퍼의 위치에도 적용할 수 있다. |
+| Registration cost | 정합 후 대응점 간 거리와 변형장의 매끄러움을 함께 반영하는 비용이다. 원본 시연 후보를 고르는 기준으로 사용한다. |
 
 ## 4. Method
 
-### Overall Pipeline
+### 4.1 Overall Pipeline
 
--
+1. 사람의 원격조작 시연을 수집하고, 수동 주석 또는 휴리스틱으로 물체 중심 서브태스크 구간을 분리한다.
+2. 새 초기 상태에서 현재 서브태스크의 기준 물체 형상을 관측한다.
+3. 같은 서브태스크의 원본 후보마다 시작 형상을 현재 형상에 정합한다.
+4. 정합 비용이 가장 낮은 구간을 선택하고, 해당 변형장으로 원본 엔드이펙터 목표 궤적을 변환한다.
+5. 현재 로봇 자세에서 변환된 구간의 시작 자세까지 보간한 뒤, 제어기로 구간을 실행한다.
+6. 다음 서브태스크에서 같은 절차를 반복한다. 전체 과제를 성공하면 실행된 관측과 행동을 새 시연으로 저장한다.
 
-### Deformable Object Representation
+### 4.2 Deformable Object Representation
 
-- 물체의 현재 형상을 어떤 정보로 표현하는가?
-- 데이터 생성과 정책 실행에 각각 어떤 관측이 필요한가?
+생성기는 각 서브태스크 시작 시점의 물체 형상을 사용한다. 예를 들어 수건이라면 수건 중심의 위치·방향 외에도 각 모서리와 중간 부분이 공간상 어디에 놓여 있는지를 3차원 노드들로 표현한다. 논문의 시뮬레이션 생성 단계에서는 soft-body solver가 제공하는 노드를 사용한다.
 
-### Non-Rigid Registration
+이 노드 정보가 필요한 단계는 **시연 생성 시점**이다. 생성 데이터로 정책을 학습하고 나면 시뮬레이션에서는 이미지 관측으로 행동하고, 실기에서는 Point Bridge가 추출한 물체 점을 관측으로 사용한다.
 
-- 원본 형상과 현재 형상 사이의 대응을 어떻게 찾는가?
-- 하나의 강체 변환과 달리 warp field는 위치마다 무엇을 바꿀 수 있는가?
+### 4.3 Source Segment Selection
 
-### Source Segment Selection
+같은 서브태스크의 원본 시연이 여러 개라면 다음 두 형상을 비교한다.
 
-- 현재 물체 상태에 적합한 원본 시연 구간을 어떻게 고르는가?
-- registration cost가 낮다는 것이 의미하는 바는 무엇인가?
+- 원본 후보 구간이 **시작될 때**의 물체 형상
+- 새 장면에서 현재 서브태스크가 **시작될 때**의 물체 형상
 
-### Trajectory Transfer & Demonstration Generation
+각 후보를 정합하고 가장 낮은 비용을 얻은 구간을 선택한다. MimicGen에서 물체 자세가 가까운 후보를 고르던 기준을 **형상 사이의 정합 비용**으로 확장한 것이다. 원본 후보가 하나일 때에도 새 장면으로 궤적을 옮기기 위한 정합은 필요하다.
 
-- warp field를 원본 로봇 궤적에 어떻게 적용하는가?
-- 변환한 궤적을 어떻게 실행하고, 어떤 기준으로 생성 시연을 채택하는가?
+### 4.4 Trajectory Transfer
 
-### Policy Learning & Deployment
+원본 엔드이펙터의 목표 자세를 \(T_t=(p_t,R_t)\)라고 하면, 새 위치와 방향은 다음과 같다.
 
-- 정책 입력과 행동 표현:
-- 학습 알고리즘:
-- 배포 시 registration을 다시 수행하는지 여부:
+\[
+p'_t=f(p_t), \qquad
+R'_t=\operatorname{orth}\!\left(J_f(p_t)R_t\right).
+\]
 
----
+- **위치** \(p_t\)에는 변형장 \(f\)를 직접 적용한다.
+- **방향** \(R_t\)에는 그 위치에서의 야코비안 \(J_f(p_t)\)를 적용한다. 야코비안에는 국소적인 늘어남과 전단도 포함될 수 있으므로, `orth`로 직교정규화해 유효한 회전행렬을 얻는다.
+
+예를 들어 새 장면에서 로프 끝이 왼쪽으로 휘었다면, 그 끝에 접근하는 그리퍼의 **목표 위치와 진입 방향**을 함께 바꾼다. 이 변환이 설명하는 것은 두 시작 형상 사이의 공간적 대응이다. 로프를 잡아당긴 뒤 실제로 어떻게 움직이는지는 궤적을 실행할 때 시뮬레이터의 동역학으로 결정된다.
+
+### 4.5 Policy Learning & Deployment
+
+| 단계 | 사용하는 정보와 역할 |
+|---|---|
+| 시연 생성 | 시뮬레이터의 물체 노드로 정합을 수행하고, 변환된 궤적을 실행해 성공 시연을 만든다. |
+| 시뮬레이션 정책 학습 | 생성된 시연을 사용해 이미지 기반 **BC-RNN-GMM**과 **Diffusion Policy**를 학습한다. 전자는 관측 이력에 따른 다음 행동의 혼합분포를, 후자는 관측에 조건화된 행동 시퀀스를 모델링한다. |
+| 실제 로봇 배포 | Point Bridge를 이용해 RGB-D 관측에서 과제 관련 물체 점을 추출한다. 정책은 이 점 기반 관측에서 행동을 출력한다. 실행 중 원본 시연과 비강체 정합을 다시 수행할 필요가 없다. |
 
 ## 5. Important Models / Datasets / Methods
 
-- Deformable objects:
-- Simulation tasks:
-- Robot embodiments:
-- Policy architecture:
-- Baselines:
+- **수집과 생성 환경** — Apple Vision Pro로 원본 시연을 수집하고 Isaac Lab 기반 시뮬레이션에서 데이터를 생성한다.
+- **행동 표현** — Franka와 수술 로봇은 상대 엔드이펙터 자세·그리퍼 명령, GR1은 절대 손목 자세·손가락 관절 위치, YAM은 관절공간 제어를 사용한다.
+- **과제 구성** — 변형체 조작의 범위와 강체 과제로의 적용 가능성을 함께 평가한다.
 
----
+| Robot embodiment | Simulation tasks |
+|---|---|
+| GR1 humanoid | 수건 펼치기, 봉제 인형을 바구니에 넣기 |
+| Franka Panda | 로프를 U자로 만들기, 채찍 동작으로 젠가 블록 빼기, 수건 접기, 강체 큐브 쌓기 |
+| dVRK surgical robot | 연성 조직 들어 올리기, 실을 고리에 통과시키기 |
+| Bimanual YAM | 양팔로 수건 접기, 가방을 열고 바나나 넣기 |
 
 ## 6. Strengths
 
--
-
----
+- **MimicGen에서 바꾼 부분이 명확하다.** 서브태스크 분할, 구간 연결, 실행, 성공 필터링을 유지하면서 물체 표현과 구간 변환 방식을 바꿨다.
+- **강체 변환이 실패하는 조건을 직접 시험했다.** 같은 직선 로프 시연에서 출발해 로프 절반의 형상만 바꾼 실험으로 두 생성 방식의 차이를 드러냈다.
+- **생성과 배포에 필요한 정보를 구분했다.** 생성 시에는 정확한 시뮬레이터 노드를 활용하고, 학습된 정책은 실제 센서로 얻을 수 있는 관측에서 행동한다.
 
 ## 7. Limitations
 
-- 형상 대응이 모호하거나 원본과 현재 형상이 크게 다를 때:
-- 물체의 형상이 비슷해도 접촉이나 움직임이 달라질 때:
-- 시뮬레이션과 실제 변형 거동의 차이:
-
----
+- **고정된 서브태스크 순서** — 저자들이 결론에서 명시한 한계다. 파지를 놓친 뒤 다시 잡거나, 현재 형상에 따라 다음 동작을 바꾸는 과제에는 재시도와 조건부 전이가 필요하다.
+- **형상 대응의 신뢰성** — 생성 실험은 시뮬레이터의 노드 정보를 사용한다. 겹친 천처럼 대응이 모호하거나 관측에 노이즈가 있는 조건은 별도 검증이 필요하다.
+- **기하와 접촉의 차이** — 정합 비용은 형상을 얼마나 잘 맞췄는지 평가한다. 그리퍼가 같은 천 층을 잡았는지, 실행 중 미끄러지는지까지 판정하지는 못하므로 실제 실행과 성공 검사가 필요하다.
+- **실기 검증 범위** — 실제 평가는 세 과제다. Table III는 과제 성공률을 보고하며, 정합 오류·파지 실패·재료 물성 차이 등 원인별 실패 비율은 제시하지 않는다.
 
 ## 8. Trade-offs
 
-- 강체 변환 대비 비강체 정합의 표현력과 계산 비용:
-- registration cost로 시연을 고를 때, 형상 유사성과 실제 실행 가능성의 차이:
-
----
+| 선택 | 이점 | 비용 또는 남는 문제 |
+|---|---|---|
+| 비강체 정합 | 물체의 일부만 휘거나 접혀도 부위별로 궤적을 다르게 옮길 수 있다. | 후보 구간별 정합 최적화가 필요하다. 논문은 강체 변환 대비 계산시간 증가량을 따로 보고하지 않는다. |
+| 최소 정합 비용 구간 선택 | 현재 형상에 맞추기 쉬운 원본을 선택한다. | 기하학적으로 가까운 후보가 실제로 가장 잘 실행되는지는 별도 문제다. |
+| 성공 시연만 저장 | BC에 사용할 완결된 성공 궤적을 확보한다. | 실패한 실행에서 어느 상태까지 복구가 가능했는지에 관한 정보는 이 절차로 보존되지 않는다. |
 
 ## 9. Key Findings
 
-### Demonstration Generation Results
+### 9.1 Demonstration Generation
 
-- 원본 시연 수 / 생성 시연 수 / 생성 성공률:
+- **전체 설정** — 과제당 원본 시연 1~3개에서 더 넓은 초기 상태 분포를 대상으로 성공 시연 1,000개를 생성했다. 저자들이 보고한 과제별 생성 성공률은 **70~100%**다.
+- **Franka–Rope 직접 비교 (§V-D)** — 직선 로프를 U자로 만드는 원본 시연 하나를 사용했다. 생성 시 로프의 한쪽 절반을 고정하고 다른 절반의 형상을 무작위화했다. **MimicGen은 4/50회(8%), SoftMimicGen은 49/50회(98%)** 성공했다.
+- 여기서 98%는 **변환한 궤적의 실행 성공률**이다. 아래 Table I의 99.3%와 100.0%는 **생성 데이터로 학습한 정책의 성공률**이다.
 
-### Policy Learning Results
+### 9.2 Policy Learning Results — Table I
 
-- 비교군별 과제 성공률:
+단위는 정책 성공률(%)이며, 아래에는 원표의 중심값을 옮겼다. 원표에는 변동값도 함께 표시되어 있다. 논문은 별도 명시가 없는 경우 세 훈련 시드 중 최대 정책 성공률을 보고한다고 설명한다.
 
-### Generalization Across Object Instances & Contexts
+| Task | Source · BC-RNN-GMM | Generated · BC-RNN-GMM | Generated · Diffusion Policy |
+|---|---:|---:|---:|
+| Humanoid – Teddy | 0.0 | 32.0 | 42.0 |
+| Humanoid – Towel | 1.3 | 50.7 | 56.0 |
+| Franka – Rope | 2.0 | 99.3 | 100.0 |
+| Franka – Jenga | 4.0 | 89.3 | 80.0 |
+| Franka – Towel | 0.0 | 78.7 | 70.7 |
+| Franka – Rigid Cube | 24.0 | 90.7 | 50.7 |
+| Surgical – Tissue | 56.0 | 81.3 | 94.7 |
+| Surgical – Threading | 5.3 | 98.7 | 58.7 |
+| YAM – Towel | 4.0 | 13.3 | 52.0 |
+| YAM – Bag Loading | 12.0 | 14.7 | 29.3 |
 
-- 바꾼 조건과 평가 범위:
+**표 해석.** BC-RNN-GMM을 고정하면 10개 과제 모두에서 생성 데이터로 학습한 정책의 성공률이 더 높다. 다만 향상 폭은 Franka–Rope에서 **97.3%p**, YAM–Bag Loading에서 **2.7%p**로 크게 다르다. 동일한 생성 데이터에서도 Surgical–Threading은 BC-RNN-GMM이, YAM–Towel은 Diffusion Policy가 더 높다. 원본 시연으로 학습한 Diffusion Policy 열은 없어, 해당 정책의 원본 대비 향상 폭은 이 표에서 계산할 수 없다.
 
-### Ablation / Analysis
+### 9.3 Generalization & Ablation — §V-D / Table II
 
-- 구간 선택과 궤적 변환의 효과를 각각 보여주는 실험:
+- **평가한 일반화** — 원본 시연보다 넓은 초기 배치와 형상에서 데이터를 생성했다. 로프 비교가 가장 명확한 예다. 10개 과제에서는 각각 별도 데이터셋으로 정책을 학습했다.
+- **데이터 규모** — 생성 데이터에서 50·250·500·750개를 추출해 비교했다. Surgical–Threading은 56.0 → 84.0 → 98.7 → 96.0%였다. 더 많은 데이터가 전반적으로 도움이 됐지만, 모든 과제에서 단조 증가하지는 않았다.
+- **구간 선택과 궤적 변환의 효과** — 로프 직접 비교는 원본 시연이 하나이므로 여러 원본 중 좋은 후보를 선택하는 효과가 개입하지 않는다. 따라서 이 결과는 **형상이 달라졌을 때 궤적을 어떻게 변환하는가**를 보여주는 근거로 쓰기 좋다. 최소 비용 선택과 무작위 선택의 차이를 독립적으로 측정한 결과는 별도로 제시되지 않았다.
 
-### Real-World Evaluation
+### 9.4 Real-World Evaluation — Table III
 
-- 실제 로봇 과제:
-- 학습 데이터의 출처와 실기에서 추가로 필요한 정보:
-- 성공률 및 주요 실패 유형:
+각 과제에서 사람 원격조작 시연 하나로 합성 시연 1,000개를 생성했다. 실기 정책은 Point Bridge의 점 기반 관측을 사용했다. 시뮬레이션에서는 깊이 영상과 정답 마스크로 점을 추출하고, 실제 환경에서는 RGB-D와 VLM 기반 절차로 과제 관련 점을 추출한다.
 
----
+| 실제 과제 | Real only · 30개 | Zero-shot · Sim 1,000개 | Co-training · Sim 1,000 + Real 30개 |
+|---|---:|---:|---:|
+| Franka – Towel | 76.6% | 70.0% | 76.6% |
+| Franka – Rope | 46.7% | 33.3% | 76.6% |
+| YAM – Bag Loading | 33.3% | 63.3% | 93.3% |
+
+합성 데이터만으로도 세 과제에서 실제 로봇이 성공했다. 실제 시연 30개를 함께 사용했을 때 로프는 real-only 대비 **29.9%p**, 가방 넣기는 **60.0%p** 높아졌다. 수건 접기에서는 co-training과 real-only가 같은 76.6%였다.
 
 ## 10. Future Work / Open Challenges
 
--
-
----
+- **논문이 제안한 방향** — 고정된 서브태스크 순서를 확장해 재시도와 조건부 전이를 지원하는 시연 생성.
+- **내 연구로 이어지는 질문** — 원본 시연이 옮겨진 뒤에도 실행 중 발생하는 이탈이 남는다. 이때 국소 보정으로 돌아올 수 있는 이탈과, 재파지 또는 다른 서브태스크가 필요한 실패를 어떻게 구분할 수 있을까?
 
 ## 11. My Takeaway
 
 ### What I Learned
 
--
+MimicGen Family를 비교할 때는 **시연의 어느 부분을 재사용하고, 새 장면에 맞춰 무엇을 다시 계산하는가**를 보면 된다. SoftMimicGen은 서브태스크 구간을 재사용하면서 물체 전체의 단일 자세 대신 부위별 형상 대응을 계산한다. 그리고 정합으로 옮긴 궤적이 실제로 성공하는지 시뮬레이터에서 검증한다.
 
 ### Connection to Our Research
 
-- **MimicGen Family 발표에서의 역할:** 강체의 위치·자세 변화는 하나의 변환으로 다룰 수 있는데, 물체가 접히거나 휘어지면 시연 전달 방식이 왜 달라져야 하는가?
-- **VR 시연에 적용:** 현재 양팔 robosuite 환경에서 변형체 시연을 수집하려면 로봇 동작 외에 어떤 물체 상태를 기록해야 하는가?
-- **평가 기준:** 형상 정합 오차, 생성 시연의 성공률, 학습 정책의 성공률을 어떻게 구분할 것인가?
+- **MimicGen Family 발표** — `Object transfer의 한계 → 변형된 물체의 부위별 대응 → 비강체 궤적 변환`으로 연결한다. 그림은 Fig. 2, 결과는 로프 **4/50 → 49/50**이 이 주장을 가장 직접적으로 뒷받침한다.
+- **양팔 VR 시연 수집** — 이 방식을 재현하려면 양팔의 엔드이펙터 목표 자세와 그리퍼 명령 외에, 서브태스크 경계·기준 물체·구간 시작 시점의 물체 노드를 함께 기록해야 한다. 나중에 정책을 학습하려면 해당 시점의 관측과 실행 행동도 동기화해야 한다.
+- **평가 설계** — 정합 비용은 *두 형상을 얼마나 잘 맞췄는가*, 생성 성공률은 *옮긴 궤적이 과제를 완수했는가*, 정책 성공률은 *학습된 정책이 새 에피소드를 완수했는가*에 답한다. 보정 데이터를 연구한다면 여기에 *동일한 교란 이후의 복구율*을 추가할 수 있다.
 
 ### Connection to Previous Papers
 
-- **MimicGen:** 원본 시연을 구간으로 나누는 틀에서 유지한 부분과, 물체 상태 표현·궤적 전달에서 바꾼 부분:
-- **SkillMimicGen:** 구간 사이의 충돌 없는 이동을 계획하는 것과, 물체 형상에 맞춰 구간 내부의 동작을 변환하는 것의 차이:
-- **CP-Gen:** 다른 물체 형상에서 keypoint 제약을 보존하는 방식과, 변형된 물체 상태 사이의 대응을 찾는 방식의 차이:
-- **CCIL:** 현재 형상에 맞는 시연을 생성해도 실행 중 어떤 이탈이 남으며, 그중 무엇을 교정 데이터로 다룰 수 있는가?
+| Paper | 내 연구 관점에서의 연결 |
+|---|---|
+| MimicGen | 기준 물체의 자세가 달라진 장면으로 원본 구간을 옮긴다. SoftMimicGen은 기준 물체의 **형상 자체가 달라질 때**까지 이 아이디어를 확장한다. |
+| SkillMimicGen | 계획을 사용해 구간 사이를 어떻게 연결할지 다룬다. SoftMimicGen은 물체 형상에 맞춰 **구간 내부의 목표 자세들**을 어떻게 바꿀지 다룬다. |
+| CP-Gen | 비교할 지점은 궤적을 옮길 때 보존하는 관계다. CP-Gen은 작업에 필요한 keypoint 제약, SoftMimicGen은 원본과 현재 형상 사이에서 추정한 변형장을 중심으로 읽을 수 있다. |
+| CCIL | SoftMimicGen은 서브태스크 시작 형상에 맞춰 시연을 옮긴다. CCIL은 시연 주변에서 동역학의 국소 연속성을 이용해 보정 데이터를 만든다. 두 방법의 접점은 **형상 적응 후에도 남는 실행 중 이탈**이며, 이를 결합한 효과는 별도로 검증할 연구 가설이다. |
 
-### Next Action
+### 발표용 한 문장
 
-- [ ] Figure 1과 Section IV를 보고 `형상 관측 → 비강체 정합 → 원본 구간 선택 → 궤적 변환`을 과제 하나로 설명
-- [ ] 발표용으로 `MimicGen의 강체 변환 → SoftMimicGen의 비강체 정합` 차이를 그림과 한 문장으로 정리
-- [ ] 논문에서 시연 생성 성능과 정책 성공률을 보여주는 결과를 하나씩 선정
-
----
+> MimicGen이 물체의 위치와 방향 변화에 맞춰 궤적을 옮겼다면, SoftMimicGen은 물체 각 부분이 어떻게 변형되었는지 추정해 그 주변의 로봇 궤적까지 함께 옮긴다.
 
 ## 12. Section Notes
 
-### Abstract
-
-- SoftMimicGen: An automated data generation pipeline for deformable object manipulation tasks.
-
-- We introduce a suite of high-fidelity simulation environments that encompasses a wide range of deformable objects (stuffed animal, rope, tissue, towel) and manipulation behaviors (high-precision threading, dynamic whipping, folding, pick-and-place), across four robot embodiments: a single-arm manipulator, bimanual arms, a humanoid, and a surgical robot.
-
-- apply softmimicgen -> generate datasets across the task suite -> train high-performing policies from the data -> systematically analyze the data generation system
-
-### I. Introduction
-
-- Simulation is a promising alternative to fuel the need for large robot manipulation datasets, especially due to several recent developments. 
-
-- Designing high-quality simulation environments is becoming easier, due to the availability of high-fidelity physics simulators and photorealistic rendering, and the advent of generative AI tools, which facilitate the automated generation of scenes, assets, and task.
-
-- Deformable object manipulation encompasses a significant portion of real-world manipulation and remains a crucial gap towards increasing the adoption of simulation tools and synthetic data generation.
-
-- overcoming this gap is challenging for several reasons.
-    - First, simulating deformable objects is a difficult problem computationally, and getting interactions with such objects to simulate in real-time (or faster) is even more challenging.
-    - Second, common synthetic data generation solutions assume that objects can be assigned a rigid frame of reference, and exploit robot manipulation motion invariance with respect to this frame in order to generate new demonstration.
-
-- Towards addressing these challenges, we create a simulation suite of deformable object manipulation tasks,
-and develop SOFTMIMICGEN, a synthetic data generation pipeline for deformable object manipulation. 
-
-- The key component of MIMICGEN is to extract and replay object-centric demonstrations from the source dataset by leveraging a static object reference frame that remains constant between the source dataset and the new task instance.
-
-- However, no such static reference frame is guaranteed to exist for deformable objects – consequently, SOFTMIMICGEN instead leverages non-rigid registration techniques to adaptively transform source demonstrations while accounting for the changed state of deformable objects.
-
-- Summary of contributions
-    - enable syntheticc data generation for deformable object manipulation tasks.
-
-    - release a suite of high-fidelity simulation environments that encompass a range of deformable objects and manipulation behaviors accross four robot embodiments
-
-    - We apply SOFTMIMICGEN to generate thousands of demonstrations per task, train high-performing policies from the data, and provide a systematic analysis of the data generation system.
-
-    - We demonstrate real-world deployment across diverse deformable manipulation tasks, where policies trained on SOFTMIMICGEN-generated data achieve zero-shot sim-to-real transfer and are further improved via sim-real co-training.
-
-### II. Related Work
-
-- Deformable Object Manipulation
-    - Furthermore, neural methods of dynamics learning using graph-based representations have been used
-    to learn the dynamics of various types of deformable objects such as plasticine, cloth, and fluid.
-
-- Data Collection and Data Generation for Robotics
-    - MIMICGEN : a data generation framework that exploits object-centric invariance to generate new trajectories.
-
-    - DexMimicGen : extended this approach to bimanual manipulation, and SkillMimicGen [16] extended the approach to incorporate motion planning (complementary to our approach).
-    
-    - SOFTMIMICGEN : like MIMICGEN, generates new datasets online, but can be applied to a much broader set of tasks by using an improved trajectory transformation process based on non-rigid registration techniques.
-
-- Learning Manipulation from Human Demonstrations.
-    - Some recent works have shown that synthetic simulation data can supplement real-world datasets and reduce the amount of costly real-world data that is required.
-
-### III. Prerequisites
-
-- A. Behavioral Cloning: We model each manipulation task as a Partially Observable Markov Decision Process (POMDP). 
-
-- B. Problem Statement:  (1) a start state is sampled from D′,
-(2) one or more demonstrations τ ∈ Dsrc are selected and adapted to produce and execute a new robot trajectory τ ′,and 
-(3) if the task is completed successfully, the trajectory is added to the generated dataset. \
-The core problem that must be addressed is the mechanism used to carry out step (2) – namely, the trajectory generation
-
-- C. Assumptions:
-    - (A0) : every deformable object is represented as a collection of 3-dimensional node positions,
-    - (A1) : The action space A consists of pose commands for an end-effector controller for each
-    robot arm, and a gripper command for each arm. 
-    - (A2) : Each task can be divided into sequences of object-centric subtasks (S1(oS1 ), S2(oS2 ), ..., SM (oSM )) for each arm, where the arm primarily interacts with one object. However, unlike MIMICGEN, the manipulation need not be relative to a specific object coordinate frame, which can be ill-posed for deformable objects. 
-    - (A3) : During data collection, we assume that object configurations can be observed or estimated prior to the start of each subtask. For rigid objects, this corresponds to the object pose; for deformable objects, it corresponds to the positions of all object nodes (see A0).
-- D. MimicGen:
-
-### IV. SoftMimicGen
-
-- A. Deformable Object Representation:
-- B. Non-Rigid Registration:
-- C. Data Generation Mechanism:
-
-### V. Experimental Results
-
-- A. Experiment Setup:
-- B. Simulation Tasks:
-- C. SoftMimicGen Features:
-- D. SoftMimicGen Analysis:
-- E. Real-World Evaluation:
-
-### VI. Conclusion
-
--
-
-### Appendix / Supplementary Material
-
--
-
----
+| Section | 읽으면서 가져갈 내용 |
+|---|---|
+| **Abstract / I. Introduction** | 변형체 조작 데이터를 늘리려면 변형체를 시뮬레이션하는 문제와, 새 형상에 유효한 로봇 궤적을 만드는 문제를 함께 풀어야 한다. |
+| **II. Related Work** | SDF·NeRF·Gaussian Splatting은 물체·장면 표현의 관련 연구이며, 그래프 기반 동역학은 변형의 시간적 변화를 예측하는 관련 연구다. SoftMimicGen의 궤적 변환에 실제로 쓰이는 방법은 비강체 정합이다. |
+| **III-A/B. BC & Problem Statement** | 관측에서 행동을 예측하는 정책을 BC로 학습한다. 생성 문제의 중심은 새 초기 상태에서 원본 시연을 선택·변환해 실행 가능한 궤적을 만드는 것이다. |
+| **III-C. Assumptions** | A0 물체 형상을 3D 노드로 표현, A1 엔드이펙터·그리퍼 명령, A2 팔별 물체 중심 서브태스크 순서, A3 각 구간 시작 전 물체 상태 관측 또는 추정. |
+| **III-D. MimicGen** | 원본 구간의 목표 자세들을 기준 물체 좌표계로 표현한 뒤 새 물체 자세로 옮긴다. 구간별 강체 변환, 보간, 실행, 성공 필터링이 비교의 출발점이다. |
+| **IV-A/B/C. SoftMimicGen** | 노드로 표현한 형상을 정합한다. 최적화의 **비용**은 구간 선택에, 최적화로 얻은 **함수와 야코비안**은 구간의 위치·방향 변환에 쓴다. |
+| **V-A/B/C. Setup, Tasks & Features** | 4개 로봇 플랫폼·10개 과제에서 생성 데이터를 만들고, 원본과 생성 데이터로 학습한 정책의 성공률을 비교한다. |
+| **V-D. Analysis** | 로프에서 강체 변환과 비강체 변환을 직접 비교하고, 생성 데이터 수에 따른 정책 성능을 분석한다. |
+| **V-E. Real-World Evaluation** | Point Bridge를 사용해 세 과제에서 real-only, zero-shot, co-training을 비교한다. |
+| **VI. Conclusion** | 소수의 원본 시연을 다양한 변형체 형상으로 확장했다. 고정된 서브태스크 순서에서 벗어나 재시도와 조건 분기를 다루는 것이 후속 과제다. |
 
 ## 13. Questions / Discussion
 
--
-
----
+1. 정합 비용이 낮은 원본 구간일수록 실제 생성 성공률도 높은가? 후보별 비용과 실행 결과를 함께 기록하면 이 관계를 측정할 수 있다.
+2. 수건 모서리의 위치는 맞지만 그리퍼가 다른 층을 잡았다면, 어떤 관측으로 파지 상태의 차이를 식별할 수 있을까?
+3. 동일한 성공 시연 수와 정책 구조를 사용했을 때, 실행 중 작은 이탈에 대한 보정 데이터를 추가하면 교란 후 복구율이 높아질까?
 
 ## 14. References / Related Links
 
--
+- [SoftMimicGen paper](https://arxiv.org/abs/2603.25725)
+- [SoftMimicGen project and task videos](https://softmimicgen.github.io/)
+- [SoftMimicGen code](https://github.com/NVlabs/SoftMimicGen)
+- [MimicGen paper](https://arxiv.org/abs/2310.17596)
+- [CCIL paper](https://arxiv.org/abs/2310.12972)
