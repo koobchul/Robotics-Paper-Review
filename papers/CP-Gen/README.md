@@ -197,9 +197,26 @@
     - However, because they rely on SE(3) transformations, these works cannot generate demonstrations that adapt
     to geometric variations (such as different aspect ratios) with a given object instance.
 
+- we propose Constraint-Preserving Data Generation (CP-Gen), a geometry-aware data generation method that takes as few as a single expert demonstration and generates new demonstrations with both novel object poses and novel geometries. 
+
+- With CP-Gen, we aim to achieve the benefits of equivariant policy architectures without the bottleneck of embedding structure directly into policies.
+
+- key insight is to bring geometry awareness into the data generation process through a keypoint trajectory constraint formulation. 
+
+- Contributions
+    1) ropose CP-Gen, a data generation method that produces robot demonstrations from a single expert demonstration using a keypoint-trajectory constraint formulation. 
+    2) validate our keypoint-trajectory data generation formulation on the MimicGen simulation benchmark. 
+    3) demonstrate successful zero-shot sim-to-real on a set of four real-world tasks featuring multi-stage, non-prehensile and tight-tolerance manipulation.
+
 ### Related Work
 
--
+- At the core of these methods is a relative-pose formulation and the exploitation of SE(3)-equivariance [9]: given an SE(3) transformation applied to an object, they apply the same SE(3) transformation to robot actions to replicate the original effect.
+
+- CP-Gen addresses this limitation by introducing a keypoint-trajectory constraint formulation, representing skills in terms of robot or grasped-object keypoints tracking a reference trajectory.
+
+- Equivariance for Robotic Manipulation
+    - strategy to improve generalization is to embed geometric structure into policy inference and architecture. 
+    
 
 ### Problem Formulation / Preliminaries
 
