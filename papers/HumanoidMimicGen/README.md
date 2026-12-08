@@ -213,18 +213,81 @@ stration generation.
 
 ### 2. Related Work
 
--
+- MimicGen 
+    - a data generation method for generating large-scale datasets by adapting a small set of expert demonstrations to new object poses.
+    - has been extended to support stationary bimanual dexterous manipulation and incorporate planning and optimization techniques and Reinforcement Learning (RL) to improve data quality
+- MoMaGen
+    - applied planning and skill adaptation [20 ] to mobile manipulation and incorporated soft visibility constraints
+to aid visuomotor policy learning.
+
+- WBCMimicGen
+    - addressed mobile manipulation, but focused on a quadratic programming approach to improving its tracking controller.
+
+- TAMP
+    - algorithms have been used for data generation but, they require a planning model, which is prohibitive for contact-rich tasks.
+
+- build on recent humanoid loco-manipulation work combining teleoperation and reinforcement learning.
+
+- Homie & HOVER 
+    - develop whole-body control frameworks integrating locomotion and manipulation, enabling stable execution of loco-manipulation behaviors under learned or hybrid controllers. 
+
+- SONIC
+    - scales control to a diverse range of loco-manipulation behaviors and poses. 
+    
+- OmniRetarget 
+    - trains loco-manipulation policies using reinforcement learning and deploys them in the real world.
+
+- use imitation learning to avoid reward tuning
 
 ### 3. Prerequisites
 
--
+#### Problem Statement
+
+- We model each humanoid loco-manipulation task as a Partially Observable Markov Decision Process with state space 𝒮, observation space 𝒪, action space 𝒜, and initial state distribution 𝒮0, where supp 𝒮0 ⊆ 𝒮. 
+
+- for each task, we are interested in generating a dataset of 𝑁 demonstrations 𝐷𝑁 = {𝑑1, ..., 𝑑𝑁 } where each demonstration 𝑑𝑖 is a sequence of state, observation, and action triplets,
+
+- Using that dataset, we train Behavior Cloning policies 𝜋 : 𝒪 → 𝒜 that map observations to actions.
+
+#### Data Generation via Demonstration Adaptation
+
+- We assume access to a small set of annotated source demonstrations 𝒟0 and automatically amplify them into a much larger set 𝐷𝑁 , where 𝑁 >> |𝒟0|, by adapting them to new initial states 𝑠0 ∼ 𝒮0.
+
+- Bimanual manipulation requires some skills to be completed prior to others or started concurrently with
+others.
 
 ### 4. HumanoidMimicGen
 
-- 4.1 Humanoid Hybrid Action Space:
-- 4.2 Skill Planning:
-- 4.3 Whole-Body Data Generation:
-- 4.4 Motion and Initialization Randomization:
+- HumanoidMimicGen, we address this by first adopting a hybrid action space, where the upper body is governed
+by a joint-space controller, but the lower body is commanded by an RL policy trained to control the velocity
+of the robot’s pelvis.
+
+The RL policy can dynamically maintain stability, but not in a way that perfectly tracks velocity actions.
+
+    - To compensate for this, we take a decoupled approach to data generation, where we separate planning into static manipulation and dynamic locomotion phases. 
+
+#### 4.1 Humanoid Hybrid Action Space
+
+- We use a hierarchical hybrid action space for humanoid control. 
+
+- Low-level joint commands use a joint-space interface, while base motion and leg coordination are handled by a learned locomotion controller. 
+
+- Benchmark: Homie RL locomotion controller.
+
+- This hierarchy enables intuitive teleoperation and data generation while delegating balance, contact handling, and leg coordination to the learned locomotion controller
+
+#### 4.2 Skill Planning:
+
+
+
+#### 4.3 Whole-Body Data Generation:
+
+
+
+#### 4.4 Motion and Initialization Randomization:
+
+
+
 
 ### 5. Loco-Manipulation Simulation Benchmark
 
